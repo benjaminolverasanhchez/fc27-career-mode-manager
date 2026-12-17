@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Modo Carrera - FC 27</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+  .card{background:#131a24;border:1px solid #232d3b;border-radius:14px;padding:1rem}
+  .in{background:#0d1117;border:1px solid #2b3647;border-radius:8px;padding:.4rem .6rem;width:100%;color:#e6edf3}
+  .in:focus{outline:2px solid #38bdf8}
+  .btn{background:#00e676;color:#000;font-weight:800;border-radius:8px;padding:.5rem 1rem;cursor:pointer}
+  .btn-ia{background:#38bdf8;color:#000;font-weight:800;border-radius:8px;padding:.5rem 1rem;cursor:pointer}
+  .btn-sec{background:#1f2937;color:#e6edf3;border:1px solid #374151;font-weight:600;border-radius:8px;padding:.4rem .8rem;cursor:pointer}
+  .nav{display:flex;gap:.6rem;align-items:center;padding:.6rem .8rem;border-radius:8px;white-space:nowrap;width:100%;text-align:left}
+  .nav.on{background:#00e6761a;color:#00e676}
+  .b{display:inline-block;min-width:2.2rem;text-align:center;border-radius:6px;padding:.1rem .35rem;font-weight:800}
+  th{text-align:left;color:#8b98a9;font-weight:600}
+  th,td{padding:.5rem .5rem;border-bottom:1px solid #232d3b;white-space:nowrap}
+  .pitch{
+    background: repeating-linear-gradient(0deg, #0b5d34 0px, #0b5d34 45px, #0d6a3c 45px, #0d6a3c 90px);
+    border: 2px solid #ffffff55;
+    border-radius: 14px;
+    position: relative;
+    min-height: 620px;
+  }
+  .slot{
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: #0d1117e6;
+    border: 1px solid #00e67688;
+    border-radius: 10px;
+    padding: 5px 6px;
+    width: 144px;
+    text-align: center;
+    font-size: 11px;
+  }
+  #sidebar.collapsed { width: 68px !important; padding: 0.75rem 0.4rem; }
+  #sidebar.collapsed .sb-text,
+  #sidebar.collapsed #activeBadge { display: none !important; }
+  #sidebar.collapsed .nav { justify-content: center; padding: 0.6rem; }
+</style>
+</head>
+<body class="md:flex min-h-screen">
+
+<aside id="sidebar" class="md:w-60 md:h-screen md:sticky md:top-0 bg-[#131a24] p-3 flex md:flex-col gap-1 overflow-x-auto shrink-0 border-r border-[#232d3b] transition-all duration-200">
+  <div class="flex items-center justify-between p-1">
+    <b class="text-lg font-extrabold text-[#00e676] whitespace-nowrap sb-text">Mi Carrera 27</b>
+    <button id="btnToggleSidebar" class="btn-sec !p-1.5" title="Mostrar / ocultar barra lateral">
+      <i data-lucide="panel-left"></i>
+    </button>
+  </div>
+  <a href="index.html" class="nav text-sky-400" title="Explorador CSV"><i data-lucide="arrow-left"></i><span class="sb-text">Explorador CSV</span></a>
+  <hr class="border-[#232d3b] my-1 hidden md:block">
+  <button class="nav on" data-v="partidas" title="Mis Carreras"><i data-lucide="trophy"></i><span class="sb-text">Mis Carreras</span></button>
+  <button class="nav" data-v="plantilla" title="Plantilla y Stats"><i data-lucide="users"></i><span class="sb-text">Plantilla y Stats</span></button>
+  <button class="nav" data-v="tactica" title="Pizarra Táctica"><i data-lucide="layout-grid"></i><span class="sb-text">Pizarra Táctica</span></button>
+  <button class="nav" data-v="ia" title="IA de Fichajes"><i data-lucide="sparkles"></i><span class="sb-text">IA de Fichajes</span></button>
+  <div id="activeBadge" class="md:mt-auto p-2 rounded-lg bg-[#0d1117] border border-[#232d3b] text-xs hidden">
+    <div class="text-slate-400">Carrera activa:</div>
+    <div id="activeName" class="font-extrabold text-[#00e676] truncate"></div>
+    <div id="activeMeta" class="text-slate-400 mt-1"></div>
+    <div id="activeTipo" class="text-[10px] text-sky-400 mt-0.5"></div>
+  </div>
+</aside>
+
+<main class="flex-1 min-w-0 p-4 md:p-6 space-y-4">
+
+  <!-- VISTA 1: MIS CARRERAS -->
+  <section id="partidas" class="view space-y-4">
+    <h1 class="text-2xl font-extrabold">Mis Partidas de Modo Carrera</h1>
+    <div class="grid xl:grid-cols-3 gap-4">
+      <div class="card space-y-3">
+        <h2 class="font-extrabold text-lg text-[#00e676]">+ Iniciar nueva carrera</h2>
+        <label class="block text-sm">Nombre de la partida
+          <input id="c_nombre" class="in mt-1" placeholder="Ej: DT Trotamundos">
+        </label>
+        <label class="block text-sm">Tipo de carrera
+          <select id="c_tipo" class="in mt-1">
+            <option value="un_equipo">Un solo equipo (Proyecto fijo)</option>
+            <option value="varios_equipos">Varios equipos (DT Trotamundos)</option>
+          </select>
+        </label>
+        <label class="block text-sm">Equipo inicial
+          <input id="c_equipo_search" list="clubesList" class="in mt-1" placeholder="Escribe un club...">
+          <datalist id="clubesList"></datalist>
+        </label>
+        <div id="clubPreview" class="hidden text-xs bg-[#0d1117] p-3 rounded-lg border border-[#232d3b] space-y-1"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block text-sm">Año inicial
+            <input id="c_temp" type="number" class="in mt-1" value="2026">
+          </label>
+          <label class="block text-sm">Presupuesto (€)
+            <input id="c_presupuesto" type="number" class="in mt-1" value="5000000">
+          </label>
+        </div>
+        <button id="btnCrear" class="btn w-full">Crear Carrera y Clonar Plantilla</button>
+      </div>
+      <div class="card xl:col-span-2 space-y-3">
+        <h2 class="font-extrabold text-lg">Partidas guardadas en MySQL</h2>
+        <div id="listaCarreras" class="grid md:grid-cols-2 gap-3 text-sm"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA 2: PLANTILLA, PROGRESIÓN, CANTERA Y AGREGAR/QUITAR -->
+  <section id="plantilla" class="view hidden space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-extrabold" id="p_title">Plantilla</h1>
+        <p class="text-slate-400 text-sm" id="p_sub"></p>
+      </div>
+      <button id="btnAvanzar" class="btn flex items-center gap-2"><i data-lucide="calendar-plus"></i>Avanzar Temporada (+1 Año)</button>
+    </div>
+
+    <div id="p_kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+    <!-- Agregar jugador existente de la BD -->
+    <div class="card flex flex-wrap gap-2 items-end text-xs">
+      <div class="font-extrabold text-sky-400 w-full md:w-auto md:mr-2">+ Agregar Jugador (BD):</div>
+      <div class="flex-1 min-w-[200px]">
+        <input id="add_search" class="in" placeholder="Busca por nombre (mín. 2 letras)...">
+      </div>
+      <button id="btnBuscarAdd" class="btn-ia !py-1.5 !px-3">Buscar</button>
+      <div id="add_results" class="w-full flex flex-wrap gap-2 pt-1"></div>
+    </div>
+
+    <!-- Subir canterano -->
+    <div class="card flex flex-wrap gap-2 items-end text-xs">
+      <div class="font-extrabold text-[#00e676] w-full md:w-auto md:mr-2">+ Subir Canterano:</div>
+      <label>Nombre <input id="can_nom" class="in mt-1 !w-36" placeholder="Ej: L. Martínez"></label>
+      <label>Pos
+        <select id="can_pos" class="in mt-1 !w-20">
+          <option>GK</option><option>CB</option><option>LB</option><option>RB</option>
+          <option>CDM</option><option selected>CM</option><option>CAM</option>
+          <option>LW</option><option>RW</option><option>ST</option>
+        </select>
+      </label>
+      <label>Edad <input id="can_edad" type="number" class="in mt-1 !w-14" value="16"></label>
+      <label>OVR <input id="can_ovr" type="number" class="in mt-1 !w-14" value="58"></label>
+      <label>POT <input id="can_pot" type="number" class="in mt-1 !w-14" value="85"></label>
+      <button id="btnCanterano" class="btn !py-1.5 !px-3">Subir al Primer Equipo</button>
+    </div>
+
+    <div class="card overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr>
+            <th>Jugador</th><th>Pos</th><th>Edad</th><th>OVR</th><th>POT</th><th>Contrato</th>
+            <th class="text-sky-400">PJ</th><th class="text-[#00e676]">Goles</th><th class="text-amber-300">Asist.</th><th class="text-purple-300">Calif.</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyPlantilla"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- VISTA 3: PIZARRA TÁCTICA + ASISTENTE IA POR ATRIBUTOS -->
+  <section id="tactica" class="view hidden space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl font-extrabold">Pizarra Táctica y Roles Específicos (FC IQ)</h1>
+      <div class="flex gap-2">
+        <button id="btnAnalizarIA" class="btn-ia flex items-center gap-2"><i data-lucide="brain-circuit"></i>Analizar Jugadores y Roles (IA)</button>
+        <button id="btnGuardarTactica" class="btn flex items-center gap-2"><i data-lucide="save"></i>Guardar Táctica</button>
+      </div>
+    </div>
+
+    <div class="grid xl:grid-cols-3 gap-4">
+      <div class="card space-y-3 text-sm">
+        <h2 class="font-extrabold text-lg">Configuración Táctica</h2>
+        <label class="block">Formación
+          <select id="t_formacion" class="in mt-1"></select>
+        </label>
+        <label class="block">Enfoque Táctico
+          <select id="t_def" class="in mt-1">
+            <option value="Estándar (Equilibrado)">Estándar (Equilibrado)</option>
+            <option value="Gegenpressing (Presión alta)">Gegenpressing (Presión alta)</option>
+            <option value="Tiki-Taka (Posesión y toque corto)">Tiki-Taka (Posesión y toque corto)</option>
+            <option value="Juego por las bandas">Juego por las bandas</option>
+            <option value="Contraataque">Contraataque</option>
+            <option value="Park the Bus (Bloque bajo)">Park the Bus (Bloque bajo)</option>
+            <option value="Juego en corto">Juego en corto</option>
+            <option value="Personalizado">Personalizado</option>
+          </select>
+        </label>
+        <label class="block">Construcción de Juego
+          <select id="t_atq" class="in mt-1">
+            <option>Equilibrado</option>
+            <option>Contraataque rápido</option>
+            <option>Pases cortos</option>
+            <option>Balón largo</option>
+          </select>
+        </label>
+        <label class="block">Altura de línea defensiva: <span id="lblLinea" class="text-[#00e676] font-bold">50</span>
+          <input id="t_linea" type="range" min="10" max="95" value="50" class="w-full mt-1">
+        </label>
+        <label class="block">Anchura ofensiva: <span id="lblAnchura" class="text-[#00e676] font-bold">50</span>
+          <input id="t_anchura" type="range" min="10" max="90" value="50" class="w-full mt-1">
+        </label>
+        <div id="xiStats" class="bg-[#0d1117] p-3 rounded-lg border border-[#232d3b] grid grid-cols-2 gap-2 text-center mt-2"></div>
+      </div>
+
+      <div class="xl:col-span-2">
+        <div id="pitch" class="pitch"></div>
+      </div>
+    </div>
+
+    <div id="panelIA" class="card hidden space-y-3 border-sky-500/50">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-extrabold text-lg text-sky-400 flex items-center gap-2"><i data-lucide="cpu"></i>Diagnóstico IA por Atributos Reales</h2>
+        <div class="flex items-center gap-3">
+          <button id="btnAplicarRolesIA" class="btn !py-1 !px-3 text-xs">Aplicar Roles Recomendados</button>
+          <div id="iaScoreBox" class="text-xl font-extrabold"></div>
+        </div>
+      </div>
+      <div id="iaResumen" class="text-sm text-slate-200"></div>
+      <div id="iaConsejos" class="grid md:grid-cols-2 gap-2 text-xs"></div>
+    </div>
+  </section>
+
+  <!-- VISTA 4: IA DE FICHAJES -->
+  <section id="ia" class="view hidden space-y-4">
+    <h1 class="text-2xl font-extrabold">Recomendador Inteligente de Fichajes</h1>
+    <div class="card grid grid-cols-2 md:grid-cols-8 gap-3 text-sm items-end">
+      <div class="block md:col-span-2">
+        <div class="flex items-center justify-between mb-1">
+          <span>Ligas (<span id="ia_ligas_count" class="text-[#00e676] font-bold">Todas</span>)</span>
+          <button type="button" id="ia_ligas_clear" class="text-xs text-sky-400 hover:underline">Limpiar</button>
+        </div>
+        <div id="ia_ligas_box" class="in max-h-28 overflow-y-auto space-y-1 text-xs p-2"></div>
+      </div>
+      <label class="block">Posición
+        <select id="ia_pos" class="in mt-1">
+          <option value="">Todas</option>
+          <option>GK</option><option>CB</option><option>LB</option><option>RB</option>
+          <option>CDM</option><option>CM</option><option>CAM</option>
+          <option>LW</option><option>RW</option><option>ST</option>
+        </select>
+      </label>
+      <label class="block">Edad mín
+        <input id="ia_edad_min" type="number" class="in mt-1" value="16" min="15" max="45">
+      </label>
+      <label class="block">Edad máx
+        <input id="ia_edad_max" type="number" class="in mt-1" value="23" min="15" max="45">
+      </label>
+      <label class="block">OVR mín
+        <input id="ia_ovr_min" type="number" class="in mt-1" value="60" min="40" max="99">
+      </label>
+      <label class="block">OVR máx
+        <input id="ia_ovr_max" type="number" class="in mt-1" value="99" min="40" max="99">
+      </label>
+      <label class="block">Valor máx (€)
+        <input id="ia_val" type="number" class="in mt-1" placeholder="Presupuesto">
+      </label>
+      <label class="block col-span-2 md:col-span-8">Buscar por nombre (opcional)
+        <input id="ia_q" class="in mt-1" placeholder="Ej: Bellingham, Pedri, Messi, Mbappé...">
+      </label>
+      <button id="btnIA" class="btn w-full col-span-2 md:col-span-8">Buscar Recomendaciones</button>
+    </div>
+
+    <div class="card overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr><th>Jugador</th><th>País</th><th>Club</th><th>Pos</th><th>Edad</th><th>OVR</th><th>POT</th><th>Margen</th><th>Valor (€)</th><th>Sueldo (€/sem)</th><th>Score IA</th><th>Acción</th></tr>
+        </thead>
+        <tbody id="tbodyIA"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL: ¿SIGUES O CAMBIAS DE EQUIPO? -->
+<div id="modalCambio" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-4 z-50">
+  <div class="card max-w-md w-full space-y-4">
+    <h2 class="text-xl font-extrabold text-[#00e676]">Nueva Temporada</h2>
+    <p class="text-sm text-slate-300" id="mc_text"></p>
+    <div class="flex gap-2">
+      <button id="mc_seguir" class="btn flex-1">Seguir en el mismo club</button>
+      <button id="mc_toggle_cambio" class="btn-ia flex-1">Cambiar de equipo</button>
+    </div>
+    <div id="mc_panel_nuevo" class="hidden space-y-3 pt-2 border-t border-[#232d3b]">
+      <label class="block text-sm">Nuevo equipo
+        <input id="mc_nuevo_club" list="clubesList" class="in mt-1" placeholder="Escribe el nuevo club...">
+      </label>
+      <label class="block text-sm">Nuevo presupuesto (€)
+        <input id="mc_nuevo_pres" type="number" class="in mt-1" value="10000000">
+      </label>
+      <button id="mc_confirmar_cambio" class="btn w-full">Ir a este equipo y cargar plantilla</button>
+    </div>
+    <button id="mc_cancelar" class="btn-sec w-full text-xs">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL: FICHA COMPLETA DEL JUGADOR -->
+<div id="modalJugador" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-4 z-50">
+  <div class="card max-w-lg w-full space-y-4">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <h2 id="mj_nombre" class="text-xl font-extrabold text-[#00e676]"></h2>
+        <div id="mj_sub" class="text-xs text-slate-300 mt-0.5"></div>
+      </div>
+      <button id="mj_cerrar" class="btn-sec !py-1 !px-2 text-xs">Cerrar</button>
+    </div>
+
+    <div id="mj_resumen" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
+    <div id="mj_stats" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
+    <div id="mj_finanzas" class="bg-[#0d1117] border border-[#232d3b] rounded-lg p-3 flex flex-wrap justify-between gap-2 text-sm"></div>
+
+    <button id="mj_fichar" class="btn w-full">Fichar a este jugador</button>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let CLUBES=[], CARRERA=null, PLANTILLA=[], ALINEACION=[], ULTIMOS_ROLES_IA=[];
+
+const FORMATIONS = {
+  '4-3-3 (Plana)':       [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CM1',25,47],['CM2',50,49],['CM3',75,47],['LW',16,20],['ST',50,14],['RW',84,20]],
+  '4-3-3 (Contención)':  [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CDM',50,56],['CM1',27,43],['CM2',73,43],['LW',16,20],['ST',50,14],['RW',84,20]],
+  '4-3-3 (Ofensiva)':    [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CM1',32,51],['CM2',68,51],['CAM',50,35],['LW',16,20],['ST',50,14],['RW',84,20]],
+  '4-3-3 (Falso 9)':     [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CDM',50,56],['CM1',28,43],['CM2',72,43],['LW',18,22],['CF',50,24],['RW',82,22]],
+  '4-2-3-1 (Estrecho)':  [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CDM1',35,56],['CDM2',65,56],['CAM1',24,35],['CAM2',50,32],['CAM3',76,35],['ST',50,14]],
+  '4-2-3-1 (Abierto)':   [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CDM1',35,56],['CDM2',65,56],['LM',15,38],['CAM',50,34],['RM',85,38],['ST',50,14]],
+  '4-4-2 (Plana)':       [['GK',50,89],['LB',14,71],['CB1',37,75],['CB2',63,75],['RB',86,71],['LM',14,46],['CM1',38,49],['CM2',62,49],['RM',86,46],['ST1',37,16],['ST2',63,16]],
+  '4-4-2 (Holding)':     [['GK',50,89],['LB',14,71],['CB1',37,75],['CB2',63,75],['RB',86,71],['LM',14,45],['CDM1',38,55],['CDM2',62,55],['RM',86,45],['ST1',37,16],['ST2',63,16]],
+  '4-1-2-1-2 (Rombo)':   [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CDM',50,57],['CM1',27,44],['CM2',73,44],['CAM',50,31],['ST1',37,15],['ST2',63,15]],
+  '4-1-2-1-2 (Abierto)': [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CDM',50,57],['LM',14,43],['RM',86,43],['CAM',50,31],['ST1',37,15],['ST2',63,15]],
+  '4-2-2-2':             [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CDM1',35,55],['CDM2',65,55],['CAM1',24,34],['CAM2',76,34],['ST1',37,15],['ST2',63,15]],
+  '4-1-4-1':             [['GK',50,89],['LB',14,71],['CB1',37,75],['CB2',63,75],['RB',86,71],['CDM',50,57],['LM',13,43],['CM1',36,44],['CM2',64,44],['RM',87,43],['ST',50,14]],
+  '4-3-2-1':             [['GK',50,89],['LB',14,70],['CB1',37,74],['CB2',63,74],['RB',86,70],['CM1',27,49],['CM2',50,52],['CM3',73,49],['CAM1',33,29],['CAM2',67,29],['ST',50,14]],
+  '4-5-1':               [['GK',50,89],['LB',14,71],['CB1',37,75],['CB2',63,75],['RB',86,71],['LM',14,43],['CM',50,50],['RM',86,43],['CAM1',32,33],['CAM2',68,33],['ST',50,14]],
+  '3-5-2':               [['GK',50,89],['CB1',25,74],['CB2',50,76],['CB3',75,74],['LWB',12,46],['CDM1',35,55],['CDM2',65,55],['RWB',88,46],['CAM',50,32],['ST1',37,15],['ST2',63,15]],
+  '3-4-3':               [['GK',50,89],['CB1',25,74],['CB2',50,76],['CB3',75,74],['LM',13,46],['CM1',38,49],['CM2',62,49],['RM',87,46],['LW',18,20],['ST',50,14],['RW',82,20]],
+  '3-4-2-1':             [['GK',50,89],['CB1',25,74],['CB2',50,76],['CB3',75,74],['LM',13,46],['CM1',38,49],['CM2',62,49],['RM',87,46],['CAM1',34,29],['CAM2',66,29],['ST',50,14]],
+  '5-3-2':               [['GK',50,89],['LWB',12,62],['CB1',28,74],['CB2',50,77],['CB3',72,74],['RWB',88,62],['CM1',28,45],['CM2',50,48],['CM3',72,45],['ST1',37,16],['ST2',63,16]],
+  '5-2-3':               [['GK',50,89],['LWB',12,62],['CB1',28,74],['CB2',50,77],['CB3',72,74],['RWB',88,62],['CM1',36,48],['CM2',64,48],['LW',18,20],['ST',50,14],['RW',82,20]]
+};
+
+const ROLES_POR_POS = {
+  GK:  ['Portero (Base)', 'Portero líbero'],
+  CB:  ['Defensa (DFC)', 'Central (Stopper)', 'Líbero (Con balón)'],
+  LB:  ['Lateral', 'Carrilero', 'Lateral invertido', 'Lateral ofensivo'],
+  RB:  ['Lateral', 'Carrilero', 'Lateral invertido', 'Lateral ofensivo'],
+  LWB: ['Carrilero', 'Carrilero ofensivo', 'Lateral'],
+  RWB: ['Carrilero', 'Carrilero ofensivo', 'Lateral'],
+  CDM: ['Pivote', 'Medio de contención', 'Organizador retrasado', 'Defensa incrustado'],
+  CM:  ['Todocampista (Box-to-Box)', 'Organizador', 'Medio de contención', 'Interior ofensivo', 'Half-Winger'],
+  CAM: ['Organizador', 'Delantero sombra', 'Half-Winger', 'MCO clásico'],
+  LM:  ['Extremo', 'Interior', 'Mediocampista ancho', 'Creador abierto'],
+  RM:  ['Extremo', 'Interior', 'Mediocampista ancho', 'Creador abierto'],
+  LW:  ['Extremo', 'Delantero interior', 'Creador abierto'],
+  RW:  ['Extremo', 'Delantero interior', 'Creador abierto'],
+  CF:  ['Falso 9', 'Delantero sombra', 'Delantero avanzado'],
+  ST:  ['Delantero avanzado', 'Cazagoles', 'Falso 9', 'Hombre objetivo']
+};
+
+const PESOS_ROL = {
+  'Portero (Base)':            { pac:0.05, sho:0.05, pas:0.15, dri:0.15, def:0.30, phy:0.30 },
+  'Portero líbero':            { pac:0.20, sho:0.05, pas:0.25, dri:0.20, def:0.15, phy:0.15 },
+  'Defensa (DFC)':             { pac:0.15, sho:0.00, pas:0.10, dri:0.05, def:0.40, phy:0.30 },
+  'Central (Stopper)':         { pac:0.10, sho:0.00, pas:0.05, dri:0.05, def:0.40, phy:0.40 },
+  'Líbero (Con balón)':        { pac:0.15, sho:0.00, pas:0.30, dri:0.20, def:0.25, phy:0.10 },
+  'Lateral':                   { pac:0.25, sho:0.00, pas:0.15, dri:0.10, def:0.30, phy:0.20 },
+  'Carrilero':                 { pac:0.30, sho:0.05, pas:0.20, dri:0.15, def:0.15, phy:0.15 },
+  'Lateral invertido':         { pac:0.15, sho:0.05, pas:0.30, dri:0.20, def:0.20, phy:0.10 },
+  'Lateral ofensivo':          { pac:0.30, sho:0.10, pas:0.25, dri:0.20, def:0.05, phy:0.10 },
+  'Carrilero ofensivo':        { pac:0.30, sho:0.10, pas:0.25, dri:0.20, def:0.05, phy:0.10 },
+  'Pivote':                    { pac:0.10, sho:0.00, pas:0.25, dri:0.10, def:0.35, phy:0.20 },
+  'Medio de contención':       { pac:0.10, sho:0.00, pas:0.15, dri:0.05, def:0.40, phy:0.30 },
+  'Organizador retrasado':     { pac:0.10, sho:0.05, pas:0.45, dri:0.20, def:0.15, phy:0.05 },
+  'Defensa incrustado':        { pac:0.10, sho:0.00, pas:0.10, dri:0.05, def:0.45, phy:0.30 },
+  'Todocampista (Box-to-Box)': { pac:0.15, sho:0.15, pas:0.20, dri:0.15, def:0.15, phy:0.20 },
+  'Organizador':               { pac:0.10, sho:0.10, pas:0.40, dri:0.30, def:0.05, phy:0.05 },
+  'Interior ofensivo':         { pac:0.15, sho:0.25, pas:0.25, dri:0.25, def:0.00, phy:0.10 },
+  'Half-Winger':               { pac:0.25, sho:0.15, pas:0.25, dri:0.25, def:0.00, phy:0.10 },
+  'Delantero sombra':          { pac:0.20, sho:0.35, pas:0.15, dri:0.25, def:0.00, phy:0.05 },
+  'MCO clásico':               { pac:0.10, sho:0.15, pas:0.40, dri:0.30, def:0.00, phy:0.05 },
+  'Extremo':                   { pac:0.35, sho:0.15, pas:0.20, dri:0.25, def:0.00, phy:0.05 },
+  'Interior':                  { pac:0.25, sho:0.25, pas:0.20, dri:0.25, def:0.00, phy:0.05 },
+  'Mediocampista ancho':       { pac:0.20, sho:0.10, pas:0.25, dri:0.15, def:0.15, phy:0.15 },
+  'Creador abierto':           { pac:0.15, sho:0.10, pas:0.40, dri:0.30, def:0.00, phy:0.05 },
+  'Delantero interior':        { pac:0.25, sho:0.30, pas:0.10, dri:0.30, def:0.00, phy:0.05 },
+  'Delantero avanzado':        { pac:0.25, sho:0.35, pas:0.05, dri:0.20, def:0.00, phy:0.15 },
+  'Cazagoles':                 { pac:0.20, sho:0.45, pas:0.05, dri:0.15, def:0.00, phy:0.15 },
+  'Falso 9':                   { pac:0.10, sho:0.20, pas:0.35, dri:0.30, def:0.00, phy:0.05 },
+  'Hombre objetivo':           { pac:0.10, sho:0.30, pas:0.10, dri:0.10, def:0.00, phy:0.40 }
+};
+
+function calcularAfinidadRol(p, rol){
+  const w = PESOS_ROL[rol];
+  if(!w) return Number(p.overallrating || 65);
+  return Math.round(
+    Number(p.pacdiv||60)*w.pac +
+    Number(p.shohan||60)*w.sho +
+    Number(p.paskic||60)*w.pas +
+    Number(p.driref||60)*w.dri +
+    Number(p.defspe||60)*w.def +
+    Number(p.phypos||60)*w.phy
+  );
+}
+
+const ENFOQUES = ['Equilibrado', 'Defensivo', 'Apoyo', 'Atacante', 'Libre'];
+const getBasePos = slot => slot.replace(/[0-9]/g, '');
+
+const PRESETS_FC27 = {
+  'Estándar (Equilibrado)': { atq:'Equilibrado', linea:50, anchura:50, roles:{GK:'Portero (Base)',CB:'Defensa (DFC)',LB:'Lateral',RB:'Lateral',CDM:'Pivote',CM:'Todocampista (Box-to-Box)',CAM:'Organizador',LW:'Extremo',RW:'Extremo',LM:'Extremo',RM:'Extremo',ST:'Delantero avanzado'} },
+  'Gegenpressing (Presión alta)': { atq:'Contraataque rápido', linea:85, anchura:60, roles:{GK:'Portero líbero',CB:'Central (Stopper)',LB:'Carrilero',RB:'Carrilero',CDM:'Pivote',CM:'Todocampista (Box-to-Box)',CAM:'Delantero sombra',LW:'Delantero interior',RW:'Delantero interior',LM:'Extremo',RM:'Extremo',ST:'Delantero avanzado'} },
+  'Tiki-Taka (Posesión y toque corto)': { atq:'Pases cortos', linea:68, anchura:45, roles:{GK:'Portero líbero',CB:'Líbero (Con balón)',LB:'Lateral invertido',RB:'Lateral invertido',CDM:'Organizador retrasado',CM:'Organizador',CAM:'Organizador',LW:'Creador abierto',RW:'Creador abierto',LM:'Creador abierto',RM:'Creador abierto',ST:'Falso 9'} },
+  'Juego por las bandas': { atq:'Equilibrado', linea:55, anchura:85, roles:{GK:'Portero (Base)',CB:'Defensa (DFC)',LB:'Lateral ofensivo',RB:'Lateral ofensivo',CDM:'Pivote',CM:'Todocampista (Box-to-Box)',CAM:'MCO clásico',LW:'Extremo',RW:'Extremo',LM:'Extremo',RM:'Extremo',ST:'Hombre objetivo'} },
+  'Contraataque': { atq:'Contraataque rápido', linea:30, anchura:50, roles:{GK:'Portero (Base)',CB:'Defensa (DFC)',LB:'Lateral',RB:'Lateral',CDM:'Medio de contención',CM:'Todocampista (Box-to-Box)',CAM:'Delantero sombra',LW:'Delantero interior',RW:'Delantero interior',LM:'Extremo',RM:'Extremo',ST:'Cazagoles'} },
+  'Park the Bus (Bloque bajo)': { atq:'Balón largo', linea:15, anchura:35, roles:{GK:'Portero (Base)',CB:'Defensa (DFC)',LB:'Lateral',RB:'Lateral',CDM:'Defensa incrustado',CM:'Medio de contención',CAM:'MCO clásico',LW:'Extremo',RW:'Extremo',LM:'Mediocampista ancho',RM:'Mediocampista ancho',ST:'Hombre objetivo'} },
+  'Juego en corto': { atq:'Pases cortos', linea:55, anchura:35, roles:{GK:'Portero líbero',CB:'Líbero (Con balón)',LB:'Lateral invertido',RB:'Lateral invertido',CDM:'Organizador retrasado',CM:'Organizador',CAM:'Organizador',LW:'Delantero interior',RW:'Delantero interior',LM:'Interior',RM:'Interior',ST:'Falso 9'} }
+};
+
+const FLAG_MAP = {
+  'Spain':'es','France':'fr','Germany':'de','Italy':'it','Portugal':'pt','England':'gb-eng',
+  'Scotland':'gb-sct','Wales':'gb-wls','Netherlands':'nl','Belgium':'be','Brazil':'br',
+  'Argentina':'ar','Uruguay':'uy','Colombia':'co','Mexico':'mx','Chile':'cl','Ecuador':'ec',
+  'Peru':'pe','Paraguay':'py','Venezuela':'ve','United States':'us','Canada':'ca',
+  'Croatia':'hr','Serbia':'rs','Switzerland':'ch','Austria':'at','Poland':'pl','Denmark':'dk',
+  'Sweden':'se','Norway':'no','Finland':'fi','Czechia':'cz','Slovakia':'sk','Hungary':'hu',
+  'Romania':'ro','Ukraine':'ua','Turkey':'tr','Greece':'gr','Ireland':'ie','Morocco':'ma',
+  'Senegal':'sn','Nigeria':'ng','Ghana':'gh','Egypt':'eg','Algeria':'dz','Cameroon':'cm',
+  'Ivory Coast':'ci','Japan':'jp','South Korea':'kr','Australia':'au','New Zealand':'nz'
+};
+const flagHtml = nat => {
+  const code = FLAG_MAP[nat] || '';
+  return `${code?`<img src="https://flagcdn.com/24x18/${code}.png" alt="${nat}" class="inline-block mr-1.5 rounded-[2px] align-middle" loading="lazy">`:''}<span>${nat||'—'}</span>`;
+};
+function show(v){
+  $$('.view').forEach(s=>s.classList.toggle('hidden',s.id!==v));
+  $$('.nav[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  localStorage.setItem('fc27_vista', v);
+}
+const money = v => {
+  const n = Number(v);
+  if (!isFinite(n) || n <= 0) return 'Sin dato';
+  return n.toLocaleString('es-ES', { style:'currency', currency:'EUR', maximumFractionDigits:0 });
+};
+const badge = v => `<span class="b ${v>=85?'bg-[#00e676] text-black':v>=75?'bg-[#38bdf8] text-black':v>=65?'bg-amber-400 text-black':'bg-slate-700'}">${v}</span>`;
+
+async function api(action, opts={}){
+  const r = await fetch(`api.php?action=${action}`, opts);
+  return r.json();
+}
+
+async function init(){
+  $('#t_formacion').innerHTML = Object.keys(FORMATIONS).map(f=>`<option value="${f}">${f}</option>`).join('');
+  CLUBES = await api('clubes');
+  $('#clubesList').innerHTML = CLUBES.map(c=>`<option value="${c.teamname} (${c.leaguename}) #${c.teamid}">`).join('');
+
+  const ligas = await api('ligas');
+  $('#ia_ligas_box').innerHTML = ligas.map(l => `
+    <label class="flex items-center gap-2 cursor-pointer hover:text-[#00e676]">
+      <input type="checkbox" class="ia-liga-cb" value="${l.replace(/"/g, '&quot;')}">
+      <span class="truncate">${l}</span>
+    </label>
+  `).join('');
+  const upd = () => { const n = $$('.ia-liga-cb:checked').length; $('#ia_ligas_count').textContent = n ? `${n} elegidas` : 'Todas'; };
+  $$('.ia-liga-cb').forEach(cb => cb.onchange = upd);
+  $('#ia_ligas_clear').onclick = () => { $$('.ia-liga-cb').forEach(cb => cb.checked = false); upd(); };
+
+  await cargarCarreras();
+
+  const lastId = localStorage.getItem('fc27_carrera_id');
+  if(lastId){
+    await abrirCarrera(Number(lastId), true);
+  }
+}
+
+$('#c_equipo_search').oninput = ()=>{
+  const id = $('#c_equipo_search').value.match(/#(\d+)$/)?.[1];
+  const c = CLUBES.find(x=>String(x.teamid)===String(id));
+  const box = $('#clubPreview');
+  if(!c){box.classList.add('hidden');return;}
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="font-extrabold text-[#00e676]">${c.teamname}</div>
+    <div>Liga: <b>${c.leaguename}</b> | Plantilla: <b>${c.total_jugadores}</b></div>
+    <div>Media: <b>${c.media_equipo}</b> | Valor club: <b>${money(c.valor_club)}</b></div>`;
+};
+
+$('#btnCrear').onclick = async ()=>{
+  const id = $('#c_equipo_search').value.match(/#(\d+)$/)?.[1];
+  if(!id) return alert('Selecciona un equipo de la lista.');
+  const res = await api('crear_carrera',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      nombre_carrera: $('#c_nombre').value || 'Mi Modo Carrera',
+      tipo_carrera: $('#c_tipo').value,
+      teamid: Number(id),
+      temporada_actual: Number($('#c_temp').value),
+      presupuesto: Number($('#c_presupuesto').value)
+    })
+  });
+  if(res.ok){ await cargarCarreras(); await abrirCarrera(res.carrera_id); } else alert(res.error || 'Error');
+};
+
+async function cargarCarreras(){
+  const list = await api('carreras');
+  const box = $('#listaCarreras');
+  if(!list.length){ box.innerHTML = `<div class="text-slate-400">Aún no tienes carreras guardadas.</div>`; return; }
+  box.innerHTML = list.map(c=>`
+    <div class="bg-[#0d1117] border border-[#232d3b] rounded-xl p-4 flex flex-col justify-between gap-2">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-extrabold text-lg text-[#00e676]">${c.nombre_carrera}</div>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">${c.tipo_carrera==='varios_equipos'?'Trotamundos':'1 Equipo'}</span>
+        </div>
+        <div class="text-slate-300">${c.teamname} • ${c.leaguename||''}</div>
+        <div class="text-xs text-slate-400 mt-1">Temp ${c.temporada_actual} | ${c.formacion} | ${money(c.presupuesto)}</div>
+      </div>
+      <button class="btn-sec w-full" onclick="abrirCarrera(${c.id})">Cargar esta carrera</button>
+    </div>`).join('');
+}
+
+async function abrirCarrera(id, mantenerVista = false){
+  const data = await api(`carrera_detalle&id=${id}`);
+  if(!data || !data.carrera){
+    localStorage.removeItem('fc27_carrera_id');
+    return;
+  }
+  CARRERA = data.carrera; PLANTILLA = data.plantilla; ALINEACION = data.alineacion;
+  localStorage.setItem('fc27_carrera_id', id);
+
+  $('#activeBadge').classList.remove('hidden');
+  $('#activeName').textContent = CARRERA.nombre_carrera;
+  $('#activeMeta').textContent = `${CARRERA.teamname} • Temp ${CARRERA.temporada_actual}`;
+  $('#activeTipo').textContent = CARRERA.tipo_carrera==='varios_equipos' ? 'Modo: Varios equipos (DT)' : 'Modo: Un solo equipo';
+  renderPlantilla();
+  renderTactica();
+
+  const vistaGuardada = localStorage.getItem('fc27_vista') || 'plantilla';
+  show(mantenerVista ? vistaGuardada : 'plantilla');
+}
+
+function renderPlantilla(){
+  if(!CARRERA) return;
+  $('#p_title').textContent = `${CARRERA.teamname} — Temporada ${CARRERA.temporada_actual}`;
+  $('#p_sub').textContent = `${CARRERA.nombre_carrera} • Presupuesto: ${money(CARRERA.presupuesto)}`;
+  const avg = k => PLANTILLA.length ? (PLANTILLA.reduce((s,p)=>s+Number(p[k]||0),0)/PLANTILLA.length).toFixed(1) : 0;
+  const totalGoles = PLANTILLA.reduce((s,p)=>s+Number(p.goles||0),0);
+  $('#p_kpis').innerHTML = [
+    ['Jugadores', PLANTILLA.length, '#e6edf3'],
+    ['Media plantilla', avg('overallrating'), '#38bdf8'],
+    ['Edad promedio', avg('age'), '#e6edf3'],
+    ['Goles totales', totalGoles, '#00e676'],
+    ['Calif. promedio', avg('calificacion'), '#c084fc']
+  ].map(([t,v,c])=>`<div class="card"><div class="text-xs text-slate-400">${t}</div><div class="text-2xl font-extrabold" style="color:${c}">${v}</div></div>`).join('');
+
+  $('#tbodyPlantilla').innerHTML = PLANTILLA.map(p=>`
+    <tr>
+      <td class="font-semibold">${p.known_as} ${Number(p.es_canterano)?'<span class="ml-1 text-[9px] bg-[#00e67622] text-[#00e676] border border-[#00e67655] px-1.5 py-0.5 rounded">CANTERA</span>':''}</td>
+      <td>${p.preferredposition1}</td>
+      <td>${p.age}</td>
+      <td><input type="number" id="ovr_${p.id}" value="${p.overallrating}" class="in !w-14 !py-1"></td>
+      <td><input type="number" id="pot_${p.id}" value="${p.potential}" class="in !w-14 !py-1"></td>
+      <td><input type="number" id="con_${p.id}" value="${p.contractvaliduntil}" class="in !w-24 !py-1"></td>
+      <td><input type="number" id="pj_${p.id}" value="${p.pj||0}" class="in !w-14 !py-1"></td>
+      <td><input type="number" id="gol_${p.id}" value="${p.goles||0}" class="in !w-14 !py-1 text-[#00e676]"></td>
+      <td><input type="number" id="asi_${p.id}" value="${p.asistencias||0}" class="in !w-14 !py-1 text-amber-300"></td>
+      <td><input type="number" step="0.1" min="0" max="10" id="cal_${p.id}" value="${p.calificacion||6.5}" class="in !w-16 !py-1 text-purple-300"></td>
+      <td class="flex gap-1">
+        <button class="btn-sec !py-1 !px-2 text-xs" onclick="guardarJugador(${p.id})">Guardar</button>
+        <button class="bg-rose-600/80 hover:bg-rose-600 text-white rounded-md !py-1 !px-2 text-xs font-bold" onclick="venderJugador(${p.id}, '${p.known_as.replace(/'/g,"\\'")}', ${Number(p.value||0)})">Vender</button>
+        <button class="bg-slate-700 hover:bg-slate-600 text-white rounded-md !py-1 !px-2 text-xs" title="Quitar sin afectar presupuesto" onclick="quitarJugador(${p.id}, '${p.known_as.replace(/'/g,"\\'")}')">Quitar</button>
+      </td>
+    </tr>`).join('');
+}
+
+$('#btnBuscarAdd').onclick = async ()=>{
+  if(!CARRERA) return;
+  const q = $('#add_search').value.trim();
+  if(q.length < 2) return alert('Escribe al menos 2 letras.');
+  const list = await api(`buscar_jugadores&q=${encodeURIComponent(q)}`);
+  $('#add_results').innerHTML = list.map(j=>`
+    <button type="button" class="btn-sec text-xs !py-1 !px-2 hover:border-[#00e676]" onclick="agregarJugadorBD(${j.playerid})">
+      + ${j.known_as} (${j.preferredposition1} ${j.overallrating} • ${j.teamname})
+    </button>
+  `).join('') || `<span class="text-slate-400">Sin resultados.</span>`;
+};
+
+async function agregarJugadorBD(playerid){
+  const res = await api('agregar_jugador_manual',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ carrera_id: CARRERA.id, playerid })
+  });
+  if(res.ok){
+    $('#add_results').innerHTML = '';
+    $('#add_search').value = '';
+    await abrirCarrera(CARRERA.id, true);
+  } else alert(res.error || 'No se pudo agregar.');
+}
+
+async function quitarJugador(id, nombre){
+  if(!confirm(`¿Quitar a ${nombre} de la plantilla? (No suma dinero al presupuesto)`)) return;
+  const res = await api('quitar_jugador',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ id })
+  });
+  if(res.ok) await abrirCarrera(CARRERA.id, true);
+}
+
+async function guardarJugador(id){
+  await api('actualizar_jugador',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      id,
+      overallrating: Number($(`#ovr_${id}`).value),
+      potential: Number($(`#pot_${id}`).value),
+      contractvaliduntil: Number($(`#con_${id}`).value),
+      pj: Number($(`#pj_${id}`).value),
+      goles: Number($(`#gol_${id}`).value),
+      asistencias: Number($(`#asi_${id}`).value),
+      calificacion: Number($(`#cal_${id}`).value)
+    })
+  });
+  await abrirCarrera(CARRERA.id, true);
+}
+
+$('#btnCanterano').onclick = async ()=>{
+  if(!CARRERA) return alert('Primero carga una carrera.');
+  const known_as = $('#can_nom').value.trim();
+  if(!known_as) return alert('Escribe el nombre del canterano.');
+  const res = await api('agregar_canterano',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      carrera_id: CARRERA.id,
+      known_as,
+      pos: $('#can_pos').value,
+      age: Number($('#can_edad').value),
+      overallrating: Number($('#can_ovr').value),
+      potential: Number($('#can_pot').value)
+    })
+  });
+  if(res.ok){ $('#can_nom').value = ''; await abrirCarrera(CARRERA.id, true); } else alert(res.error || 'Error');
+};
+
+async function ficharJugador(playerid, nombre, valor, salario){
+  if(!CARRERA) return;
+  const input = prompt(`¿Por cuánto (€) fichas a ${nombre}?\nPresupuesto actual: ${money(CARRERA.presupuesto)}`, valor);
+  if(input === null) return;
+  const precio = Number(input);
+  if(!isFinite(precio) || precio < 0) return alert('Precio inválido.');
+  const res = await api('fichar_jugador',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ carrera_id: CARRERA.id, playerid, precio, salario })
+  });
+  if(res.ok){ alert(`¡${nombre} fichado!`); await abrirCarrera(CARRERA.id, true); $('#btnIA').click(); } else alert(res.error || 'No se pudo fichar.');
+}
+
+async function venderJugador(id, nombre, valorBase){
+  if(!CARRERA) return;
+  const input = prompt(`¿En cuánto (€) vendiste a ${nombre}?`, valorBase || 500000);
+  if(input === null) return;
+  const precio = Number(input);
+  if(!isFinite(precio) || precio < 0) return alert('Precio inválido.');
+  const res = await api('vender_jugador',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ id, precio })
+  });
+  if(res.ok){ alert(`¡${nombre} vendido!`); await abrirCarrera(CARRERA.id, true); } else alert(res.error || 'No se pudo vender.');
+}
+
+$('#btnAvanzar').onclick = async ()=>{
+  if(!CARRERA) return;
+  const sig = Number(CARRERA.temporada_actual) + 1;
+  if(CARRERA.tipo_carrera === 'varios_equipos'){
+    $('#mc_text').textContent = `Vas a avanzar a la temporada ${sig}. ¿Sigues en ${CARRERA.teamname} o te cambiaste de equipo?`;
+    $('#mc_panel_nuevo').classList.add('hidden');
+    $('#modalCambio').classList.remove('hidden');
+    $('#modalCambio').classList.add('flex');
+    return;
+  }
+  if(!confirm(`¿Avanzar a la temporada ${sig}? Todos sumarán +1 año y se reinician sus stats.`)) return;
+  await api('avanzar_temporada',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({carrera_id: CARRERA.id}) });
+  await abrirCarrera(CARRERA.id, true);
+};
+
+$('#mc_cancelar').onclick = ()=>{ $('#modalCambio').classList.add('hidden'); $('#modalCambio').classList.remove('flex'); };
+$('#mc_toggle_cambio').onclick = ()=> $('#mc_panel_nuevo').classList.toggle('hidden');
+
+$('#mc_seguir').onclick = async ()=>{
+  $('#modalCambio').classList.add('hidden'); $('#modalCambio').classList.remove('flex');
+  await api('avanzar_temporada',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({carrera_id: CARRERA.id}) });
+  await abrirCarrera(CARRERA.id, true);
+};
+
+$('#mc_confirmar_cambio').onclick = async ()=>{
+  const nuevoId = $('#mc_nuevo_club').value.match(/#(\d+)$/)?.[1];
+  if(!nuevoId) return alert('Selecciona un equipo válido de la lista.');
+  const nuevoPres = Number($('#mc_nuevo_pres').value || 0);
+  $('#modalCambio').classList.add('hidden'); $('#modalCambio').classList.remove('flex');
+  await api('avanzar_temporada',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ carrera_id: CARRERA.id, nuevo_teamid: Number(nuevoId), nuevo_presupuesto: nuevoPres })
+  });
+  await abrirCarrera(CARRERA.id, true);
+};
+
+function renderTactica(){
+  if(!CARRERA) return;
+  if(FORMATIONS[CARRERA.formacion]) $('#t_formacion').value = CARRERA.formacion;
+  if([...$('#t_def').options].some(o=>o.value===CARRERA.estilo_defensivo)) $('#t_def').value = CARRERA.estilo_defensivo;
+  if([...$('#t_atq').options].some(o=>o.value===CARRERA.estilo_ataque)) $('#t_atq').value = CARRERA.estilo_ataque;
+  $('#t_linea').value = CARRERA.linea_defensiva || 50;
+  $('#t_anchura').value = CARRERA.anchura || 50;
+  $('#lblLinea').textContent = $('#t_linea').value;
+  $('#lblAnchura').textContent = $('#t_anchura').value;
+  dibujarCancha();
+}
+
+function dibujarCancha(){
+  const form = FORMATIONS[$('#t_formacion').value] || Object.values(FORMATIONS)[0];
+  const opts = PLANTILLA.map(p=>`<option value="${p.playerid}">${p.known_as} (${p.overallrating} ${p.preferredposition1})</option>`).join('');
+  const preset = PRESETS_FC27[$('#t_def').value];
+
+  $('#pitch').innerHTML = form.map(([slot,x,y])=>{
+    const bp = getBasePos(slot);
+    const roles = ROLES_POR_POS[bp] || ['Equilibrado'];
+    return `
+      <div class="slot" style="left:${x}%;top:${y}%">
+        <div class="text-[10px] font-extrabold text-[#00e676]">${slot}</div>
+        <select class="in !text-[10px] !p-0.5 mt-0.5 slot-sel" data-slot="${slot}">
+          <option value="0">— Vacío —</option>
+          ${opts}
+        </select>
+        <select class="in !text-[9px] !p-0.5 mt-0.5 text-sky-300 slot-rol" data-slot="${slot}">
+          ${roles.map(r=>`<option value="${r}">${r}</option>`).join('')}
+        </select>
+        <select class="in !text-[9px] !p-0.5 mt-0.5 text-amber-300 slot-enf" data-slot="${slot}">
+          ${ENFOQUES.map(e=>`<option value="${e}">${e}</option>`).join('')}
+        </select>
+      </div>`;
+  }).join('');
+
+  form.forEach(([slot])=>{
+    const bp = getBasePos(slot);
+    const saved = ALINEACION.find(a=>a.slot_posicion===slot);
+    if(saved){
+      $(`.slot-sel[data-slot="${slot}"]`).value = saved.playerid;
+      const [rolSaved, enfSaved] = (saved.instruccion || '').split('|');
+      if(rolSaved && [...$(`.slot-rol[data-slot="${slot}"]`).options].some(o=>o.value===rolSaved)) $(`.slot-rol[data-slot="${slot}"]`).value = rolSaved;
+      if(enfSaved && [...$(`.slot-enf[data-slot="${slot}"]`).options].some(o=>o.value===enfSaved)) $(`.slot-enf[data-slot="${slot}"]`).value = enfSaved;
+    } else if(preset && preset.roles[bp]) {
+      const selR = $(`.slot-rol[data-slot="${slot}"]`);
+      if([...selR.options].some(o=>o.value===preset.roles[bp])) selR.value = preset.roles[bp];
+    }
+  });
+  $$('.slot-sel').forEach(s=>s.onchange=actualizarStatsXI);
+  actualizarStatsXI();
+}
+
+$('#t_def').onchange = ()=>{
+  const p = PRESETS_FC27[$('#t_def').value];
+  if(!p) return;
+  $('#t_atq').value = p.atq;
+  $('#t_linea').value = p.linea;
+  $('#t_anchura').value = p.anchura;
+  $('#lblLinea').textContent = p.linea;
+  $('#lblAnchura').textContent = p.anchura;
+  $$('.slot-rol').forEach(sel=>{
+    const bp = getBasePos(sel.dataset.slot);
+    if(p.roles[bp] && [...sel.options].some(o=>o.value===p.roles[bp])) sel.value = p.roles[bp];
+  });
+};
+
+function actualizarStatsXI(){
+  const ids = $$('.slot-sel').map(s=>Number(s.value)).filter(Boolean);
+  const xi = PLANTILLA.filter(p=>ids.includes(Number(p.playerid)));
+  const avg = k => xi.length ? (xi.reduce((s,p)=>s+Number(p[k]||0),0)/xi.length).toFixed(1) : '—';
+  $('#xiStats').innerHTML = `
+    <div><div class="text-[10px] text-slate-400">Titulares</div><div class="font-extrabold text-[#00e676]">${xi.length}/11</div></div>
+    <div><div class="text-[10px] text-slate-400">Media XI</div><div class="font-extrabold text-[#38bdf8]">${avg('overallrating')}</div></div>
+    <div><div class="text-[10px] text-slate-400">Potencial XI</div><div class="font-extrabold text-[#00e676]">${avg('potential')}</div></div>
+    <div><div class="text-[10px] text-slate-400">Edad XI</div><div class="font-extrabold">${avg('age')}</div></div>`;
+}
+
+$('#btnAnalizarIA').onclick = ()=>{
+  const slots = $$('.slot-sel').map(s=>({
+    slot: s.dataset.slot,
+    bp: getBasePos(s.dataset.slot),
+    playerid: Number(s.value),
+    rol: $(`.slot-rol[data-slot="${s.dataset.slot}"]`).value,
+    enf: $(`.slot-enf[data-slot="${s.dataset.slot}"]`).value
+  })).filter(s=>s.playerid>0);
+
+  if(slots.length < 7) return alert('Coloca al menos 7 titulares en la cancha para analizar.');
+
+  ULTIMOS_ROLES_IA = [];
+  const tips = [];
+  let sumaAfinidad = 0;
+
+  slots.forEach(s=>{
+    const p = PLANTILLA.find(x=>Number(x.playerid)===s.playerid);
+    if(!p) return;
+    const rolesPosibles = ROLES_POR_POS[s.bp] || [s.rol];
+    const scoreActual = calcularAfinidadRol(p, s.rol);
+
+    let mejorRol = s.rol, mejorScore = scoreActual;
+    rolesPosibles.forEach(r=>{
+      const sc = calcularAfinidadRol(p, r);
+      if(sc > mejorScore){ mejorScore = sc; mejorRol = r; }
+    });
+
+    sumaAfinidad += scoreActual;
+    ULTIMOS_ROLES_IA.push({ slot: s.slot, rol: mejorRol });
+
+    if(mejorRol !== s.rol && (mejorScore - scoreActual) >= 3){
+      tips.push({
+        t:'warn',
+        msg:`<b>${p.known_as} (${s.slot})</b>: En <i>${s.rol}</i> rinde <b>${scoreActual}</b>, pero por sus stats su rol ideal es <b>${mejorRol} (${mejorScore})</b>.`
+      });
+    } else {
+      tips.push({
+        t:'ok',
+        msg:`<b>${p.known_as} (${s.slot})</b>: Excelente en <i>${s.rol}</i> (Afinidad: <b>${scoreActual}</b>).`
+      });
+    }
+  });
+
+  const scoreGlobal = Math.round(sumaAfinidad / slots.length);
+  $('#panelIA').classList.remove('hidden');
+  $('#iaScoreBox').innerHTML = `<span class="${scoreGlobal>=78?'text-[#00e676]':scoreGlobal>=68?'text-amber-300':'text-rose-400'}">${scoreGlobal}/100</span>`;
+  $('#iaResumen').textContent = `Evaluando ${slots.length} titulares con base únicamente en sus atributos reales (Ritmo, Tiro, Pase, Regate, Defensa y Físico).`;
+  $('#iaConsejos').innerHTML = tips.map(x=>`
+    <div class="p-2.5 rounded-lg border ${x.t==='warn'?'bg-amber-950/40 border-amber-500/40':'bg-emerald-950/40 border-emerald-500/40'}">${x.msg}</div>
+  `).join('');
+  $('#panelIA').scrollIntoView({behavior:'smooth', block:'nearest'});
+};
+
+$('#btnAplicarRolesIA').onclick = ()=>{
+  if(!ULTIMOS_ROLES_IA.length) return;
+  ULTIMOS_ROLES_IA.forEach(x=>{
+    const sel = $(`.slot-rol[data-slot="${x.slot}"]`);
+    if(sel && [...sel.options].some(o=>o.value===x.rol)) sel.value = x.rol;
+  });
+  alert('¡Roles óptimos aplicados! Dale a "Guardar Táctica" para fijarlos en MySQL.');
+};
+
+$('#t_formacion').onchange = dibujarCancha;
+$('#t_linea').oninput = e => $('#lblLinea').textContent = e.target.value;
+$('#t_anchura').oninput = e => $('#lblAnchura').textContent = e.target.value;
+
+$('#btnGuardarTactica').onclick = async ()=>{
+  if(!CARRERA) return;
+  const slots = $$('.slot-sel').map(s=>({
+    slot_posicion: s.dataset.slot,
+    playerid: Number(s.value),
+    instruccion: `${$(`.slot-rol[data-slot="${s.dataset.slot}"]`).value}|${$(`.slot-enf[data-slot="${s.dataset.slot}"]`).value}`
+  })).filter(s=>s.playerid>0);
+
+  await api('guardar_tactica',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      carrera_id: CARRERA.id,
+      formacion: $('#t_formacion').value,
+      estilo_defensivo: $('#t_def').value,
+      estilo_ataque: $('#t_atq').value,
+      linea_defensiva: Number($('#t_linea').value),
+      anchura: Number($('#t_anchura').value),
+      slots
+    })
+  });
+  alert('¡Táctica y roles FC IQ guardados en MySQL!');
+};
+
+$('#btnIA').onclick = async ()=>{
+  if(!CARRERA) return alert('Primero carga una carrera.');
+  const q = encodeURIComponent($('#ia_q').value.trim());
+  const ligas = encodeURIComponent($$('.ia-liga-cb:checked').map(cb=>cb.value).join('||'));
+  const pos = $('#ia_pos').value;
+  const minEdad = $('#ia_edad_min').value || 15;
+  const maxEdad = $('#ia_edad_max').value || 25;
+  const minOvr = $('#ia_ovr_min').value || 0;
+  const maxOvr = $('#ia_ovr_max').value || 99;
+  const val = $('#ia_val').value || 0;
+  const res = await api(`recomendar_fichajes&carrera_id=${CARRERA.id}&q=${q}&ligas=${ligas}&pos=${pos}&min_edad=${minEdad}&max_edad=${maxEdad}&min_ovr=${minOvr}&max_ovr=${maxOvr}&max_valor=${val}`);
+  $('#tbodyIA').innerHTML = (res.recomendaciones||[]).map(p=>`
+    <tr class="hover:bg-[#1f2937]/60 cursor-pointer" onclick="verInfoJugador(${p.playerid})">
+      <td class="font-semibold text-[#00e676] underline-offset-2 hover:underline">${p.known_as}</td>
+      <td>${flagHtml(p.nationality)}</td>
+      <td>${p.teamname}</td>
+      <td>${p.preferredposition1}</td>
+      <td>${p.age}</td>
+      <td>${badge(p.overallrating)}</td>
+      <td>${badge(p.potential)}</td>
+      <td class="text-[#00e676] font-bold">+${p.growth_margin}</td>
+      <td>${money(p.valor)}</td>
+      <td class="text-amber-300">${money(p.salario)}</td>
+      <td class="font-extrabold text-[#38bdf8]">${Number(p.ia_score).toFixed(1)}</td>
+      <td onclick="event.stopPropagation()"><button class="btn !py-1 !px-2 text-xs" onclick="ficharJugador(${p.playerid}, '${p.known_as.replace(/'/g,"\\'")}', ${Math.round(p.valor)}, ${Math.round(p.salario)})">Fichar</button></td>
+    </tr>`).join('') || `<tr><td colspan="12" class="text-slate-400">No se encontraron jugadores con esos filtros.</td></tr>`;
+};
+
+async function verInfoJugador(playerid){
+  const p = await api(`jugador_info&playerid=${playerid}`);
+  if(p.error) return alert(p.error);
+
+  $('#mj_nombre').textContent = p.known_as;
+  $('#mj_sub').innerHTML = `${p.full_name || ''} • ${flagHtml(p.nationality)} • ${p.teamname} (${p.leaguename || 'Sin liga'})`;
+
+  const posText = p.preferredposition2 ? `${p.preferredposition1} / ${p.preferredposition2}` : p.preferredposition1;
+  $('#mj_resumen').innerHTML = [
+    ['Posición', posText, '#e6edf3'],
+    ['Edad', `${p.age} años`, '#e6edf3'],
+    ['Contrato', p.contractvaliduntil || '—', '#38bdf8'],
+    ['OVR', p.overallrating, '#00e676'],
+    ['POT', p.potential, '#38bdf8'],
+    ['Margen', `+${p.growth_margin || (p.potential - p.overallrating)}`, '#00e676']
+  ].map(([k,v,c])=>`<div class="bg-[#0d1117] border border-[#232d3b] rounded-lg p-2"><div class="text-slate-400">${k}</div><div class="font-extrabold text-sm" style="color:${c}">${v}</div></div>`).join('');
+
+  const esGK = p.preferredposition1 === 'GK';
+  const labels = esGK ? ['DIV','HAN','KIC','REF','SPE','POS'] : ['RIT','TIR','PAS','REG','DEF','FÍS'];
+  const vals = [p.pacdiv, p.shohan, p.paskic, p.driref, p.defspe, p.phypos];
+  $('#mj_stats').innerHTML = labels.map((l,i)=>`
+    <div class="bg-[#0d1117] border border-[#232d3b] rounded-lg p-2">
+      <div class="text-slate-400">${l}</div>
+      <div class="font-extrabold text-base ${Number(vals[i])>=80?'text-[#00e676]':Number(vals[i])>=70?'text-[#38bdf8]':'text-amber-300'}">${vals[i] ?? '—'}</div>
+    </div>`).join('');
+
+  $('#mj_finanzas').innerHTML = `
+    <div>Valor estimado: <b class="text-[#00e676]">${money(p.valor)}</b></div>
+    <div>Sueldo sem.: <b class="text-amber-300">${money(p.salario)}</b></div>`;
+
+  $('#mj_fichar').onclick = async () => {
+    $('#modalJugador').classList.add('hidden');
+    $('#modalJugador').classList.remove('flex');
+    await ficharJugador(p.playerid, p.known_as, Math.round(p.valor), Math.round(p.salario));
+  };
+
+  $('#modalJugador').classList.remove('hidden');
+  $('#modalJugador').classList.add('flex');
+}
+
+$('#mj_cerrar').onclick = () => {
+  $('#modalJugador').classList.add('hidden');
+  $('#modalJugador').classList.remove('flex');
+};
+
+$$('.nav[data-v]').forEach(b=>b.onclick=()=>{
+  if(!CARRERA && b.dataset.v!=='partidas') return alert('Primero crea o carga una carrera en "Mis Carreras".');
+  show(b.dataset.v);
+});
+
+$('#btnToggleSidebar').onclick = () => {
+  $('#sidebar').classList.toggle('collapsed');
+};
+
+lucide.createIcons();
+init();
+</script>
+</body>
+</html>

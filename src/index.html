@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modo Carrera FC 27</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+.card{background:#131a24;border:1px solid #232d3b;border-radius:14px;padding:1rem}
+.in{background:#0d1117;border:1px solid #2b3647;border-radius:8px;padding:.45rem .7rem;width:100%}
+.in:focus,button:focus-visible{outline:2px solid #38bdf8}
+.nav{display:flex;gap:.6rem;align-items:center;padding:.6rem .8rem;border-radius:8px;white-space:nowrap}
+.nav.on{background:#00e6761a;color:#00e676}
+.b{display:inline-block;min-width:2.3rem;text-align:center;border-radius:6px;padding:.1rem .35rem;font-weight:800}
+th{cursor:pointer;text-align:left;color:#8b98a9;font-weight:600}
+th,td{padding:.55rem .6rem;border-bottom:1px solid #232d3b;white-space:nowrap}
+tr[data-id]{cursor:pointer}tr[data-id]:hover{background:#38bdf814}
+</style>
+</head>
+<body class="md:flex min-h-screen">
+<aside class="md:w-56 md:h-screen md:sticky md:top-0 bg-[#131a24] p-3 flex md:flex-col gap-1 overflow-x-auto shrink-0">
+  <b class="text-lg font-extrabold text-[#00e676] p-2 whitespace-nowrap">Carrera 27</b>
+  <button class="nav" data-v="dash"><i data-lucide="layout-dashboard"></i>Inicio</button>
+  <button class="nav" data-v="scout"><i data-lucide="search"></i>Scouting</button>
+  <button class="nav" data-v="club"><i data-lucide="shield"></i>Clubes</button>
+  <button class="nav" data-v="load"><i data-lucide="upload"></i>Cargar CSV</button>
+  <div class="md:mt-auto flex md:block gap-2 items-center text-sm">
+    <select id="gender" class="in"><option value="M">Masculino</option><option value="F">Femenino</option><option value="">Ambos</option></select>
+    <label class="flex gap-2 mt-2 whitespace-nowrap"><input type="checkbox" id="special">Incluir iconos</label>
+  </div>
+</aside>
+
+<main class="flex-1 min-w-0 p-4 md:p-6">
+  <section id="load" class="view">
+    <label id="drop" class="card block text-center py-20 border-dashed cursor-pointer">
+      <h1 class="text-2xl font-extrabold mb-2">Carga tu plantilla mundial</h1>
+      <p id="msg" class="text-slate-400 mb-4">Buscando modo_carrera_jugadores.csv…</p>
+      <span class="inline-block bg-[#00e676] text-black font-extrabold rounded-lg px-5 py-2">Elegir archivo CSV</span>
+      <p class="text-slate-500 text-sm mt-3">o arrástralo aquí</p>
+      <input id="file" type="file" accept=".csv" class="sr-only">
+    </label>
+  </section>
+
+  <section id="dash" class="view hidden space-y-4">
+    <div id="kpis" class="grid grid-cols-2 xl:grid-cols-5 gap-3"></div>
+    <div class="grid xl:grid-cols-2 gap-4">
+      <div class="card"><h2 class="font-extrabold mb-2">Edad y potencial medio</h2><div class="h-80"><canvas id="ages"></canvas></div></div>
+      <div class="card overflow-x-auto"><h2 class="font-extrabold mb-2">Mayor margen de crecimiento</h2><table class="w-full text-sm" id="top"></table></div>
+    </div>
+  </section>
+
+  <section id="scout" class="view hidden space-y-4">
+    <div id="filters" class="card grid grid-cols-2 lg:grid-cols-4 gap-2 text-sm"></div>
+    <div class="card overflow-x-auto"><table class="w-full text-sm" id="table"></table></div>
+    <div class="flex gap-3 items-center justify-end text-sm"><span id="count"></span><button id="prev" class="in !w-auto">Anterior</button><button id="next" class="in !w-auto">Siguiente</button></div>
+  </section>
+
+  <section id="club" class="view hidden space-y-4">
+    <div class="flex flex-wrap gap-2"><input id="team" list="teams" class="in !w-full md:!w-96" placeholder="Escribe el nombre de un club"><datalist id="teams"></datalist>
+      <select id="order" class="in !w-auto"><option value="pos">Ordenar por posición</option><option value="ovr">Ordenar por media</option></select></div>
+    <div id="clubk" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    <div class="grid xl:grid-cols-3 gap-4">
+      <div class="card xl:col-span-2 overflow-x-auto"><table class="w-full text-sm" id="squad"></table></div>
+      <div class="card overflow-x-auto"><h2 class="font-extrabold mb-2">Canteranos y promesas (21 años o menos)</h2><table class="w-full text-sm" id="youth"></table></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="modal" class="bg-[#131a24] text-slate-100 rounded-2xl border border-[#00e676]/40 w-[min(46rem,95vw)] p-5 backdrop:bg-black/70">
+  <form method="dialog" class="text-right"><button aria-label="Cerrar"><i data-lucide="x"></i></button></form>
+  <div class="grid md:grid-cols-2 gap-4"><div id="info"></div><div class="h-80"><canvas id="radar"></canvas></div></div>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const NUM=['age','overallrating','potential','growth_margin','contractvaliduntil','weakfootabilitytypecode','skillmoves','height','weight','wage','value','releaseclause','pacdiv','shohan','paskic','driref','defspe','phypos'];
+const POS=['GK','SW','RWB','RB','RCB','CB','LCB','LB','LWB','RDM','CDM','LDM','RM','RCM','CM','LCM','LM','RAM','CAM','LAM','RF','CF','LF','RW','RS','ST','LS','LW'];
+let ALL=[], DATA=[], rows=[], page=0, sort={k:'overallrating',d:-1}, charts={}, byId=new Map();
+
+const avg=(a,k)=>a.length?(a.reduce((s,p)=>s+p[k],0)/a.length).toFixed(1):'0';
+const badge=(v,g)=>{const c=g?(v>=10?'bg-[#00e676] text-black':v>=5?'bg-[#38bdf8] text-black':'bg-slate-700'):(v>=85?'bg-[#00e676] text-black':v>=75?'bg-[#38bdf8] text-black':v>=65?'bg-amber-400 text-black':'bg-slate-700');return `<span class="b ${c}">${g&&v>0?'+':''}${v}</span>`};
+const COLS={known_as:'Jugador',preferredposition1:'Pos',age:'Edad',teamname:'Club',overallrating:'OVR',potential:'POT',growth_margin:'Margen',contractvaliduntil:'Contrato'};
+const cell=(p,k)=>k==='overallrating'||k==='potential'?badge(p[k]):k==='growth_margin'?badge(p[k],1):esc(p[k]);
+function table(el,list,keys){
+  $(el).innerHTML='<thead><tr>'+keys.map(k=>`<th data-k="${k}">${COLS[k]}${el==='#table'&&sort.k===k?(sort.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
+  (list.map(p=>`<tr data-id="${esc(p.playerid)}">`+keys.map(k=>`<td>${cell(p,k)}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${keys.length}">Sin jugadores con estos criterios.</td></tr>`)+'</tbody>';
+}
+const kpi=(el,items)=>$(el).innerHTML=items.map(([t,v,c])=>`<div class="card"><div class="text-sm text-slate-400">${t}</div><div class="text-3xl font-extrabold" style="color:${c}">${v}</div></div>`).join('');
+function chart(id,cfg){charts[id]?.destroy();charts[id]=new Chart($('#'+id),cfg)}
+
+function show(v){
+  $$('.view').forEach(s=>s.classList.toggle('hidden',s.id!==v));
+  $$('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+}
+function refresh(){
+  const g=$('#gender').value, sp=$('#special').checked;
+  DATA=ALL.filter(p=>(!g||p.gender===g)&&(sp||p.tipo_registro!=='especial'));
+  dashboard(); buildFilters(); apply(); teams(); club();
+}
+function dashboard(){
+  const clubs=new Set(DATA.filter(p=>p.tipo_registro==='club').map(p=>p.teamid));
+  kpi('#kpis',[['Jugadores',DATA.length.toLocaleString(),'#e6edf3'],['Clubes',clubs.size,'#38bdf8'],['Media promedio',avg(DATA,'overallrating'),'#38bdf8'],
+    ['Promesas (+10)',DATA.filter(p=>p.growth_margin>=10).length.toLocaleString(),'#00e676'],['Vencen en 2027 o antes',DATA.filter(p=>p.tipo_registro==='club'&&p.contractvaliduntil<=2027).length.toLocaleString(),'#fbbf24']]);
+  const m={};DATA.forEach(p=>{if(p.age>0)(m[p.age]??=[]).push(p)});
+  const a=Object.keys(m).sort((x,y)=>x-y);
+  chart('ages',{data:{labels:a,datasets:[{type:'line',label:'Potencial medio',data:a.map(k=>avg(m[k],'potential')),borderColor:'#00e676',pointRadius:0,yAxisID:'y1'},{type:'bar',label:'Jugadores',data:a.map(k=>m[k].length),backgroundColor:'#38bdf888'}]},
+    options:{maintainAspectRatio:false,scales:{y1:{position:'right',grid:{display:false}}}}});
+  table('#top',[...DATA].sort((x,y)=>y.growth_margin-x.growth_margin||y.potential-x.potential).slice(0,10),['known_as','age','overallrating','potential','growth_margin']);
+}
+const F=[['known_as','Nombre'],['teamname','Equipo'],['leaguename','Liga',1],['nationality','Nacionalidad',1],['preferredposition1','Posición',1],['ovrMin','OVR mínimo'],['ovrMax','OVR máximo'],['potMin','POT mínimo'],['potMax','POT máximo'],['ageMax','Edad máxima'],['contractvaliduntil','Fin de contrato',1]];
+function buildFilters(){
+  const old=Object.fromEntries($$('[data-f]').map(e=>[e.dataset.f,e.value]));
+  $('#filters').innerHTML=F.map(([k,l,sel])=>`<label>${l}${sel?`<select class="in" data-f="${k}"><option value="">Todos</option>${[...new Set(DATA.map(p=>p[k]))].filter(Boolean).sort((a,b)=>String(a).localeCompare(String(b))).map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:`<input class="in" data-f="${k}" ${/Min|Max/.test(k)?'type="number"':''}>`}</label>`).join('')+'<button id="clear" class="in self-end">Limpiar filtros</button>';
+  $$('[data-f]').forEach(e=>{e.value=old[e.dataset.f]||'';e.oninput=apply});
+  $('#clear').onclick=()=>{$$('[data-f]').forEach(e=>e.value='');apply()};
+}
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function apply(){
+  const f=Object.fromEntries($$('[data-f]').map(e=>[e.dataset.f,e.value]));
+  const n=(k,d)=>f[k]===''?d:+f[k];
+  rows=DATA.filter(p=>norm(p.known_as+' '+p.full_name).includes(norm(f.known_as))&&norm(p.teamname).includes(norm(f.teamname))&&
+    ['leaguename','nationality','preferredposition1','contractvaliduntil'].every(k=>!f[k]||String(p[k])===f[k])&&
+    p.overallrating>=n('ovrMin',0)&&p.overallrating<=n('ovrMax',99)&&p.potential>=n('potMin',0)&&p.potential<=n('potMax',99)&&p.age<=n('ageMax',200));
+  page=0;render();
+}
+function render(){
+  const {k,d}=sort;
+  rows.sort((a,b)=>d*(typeof a[k]==='number'?a[k]-b[k]:String(a[k]).localeCompare(String(b[k]))));
+  const pages=Math.max(1,Math.ceil(rows.length/25));
+  page=Math.min(Math.max(page,0),pages-1);
+  table('#table',rows.slice(page*25,page*25+25),Object.keys(COLS));
+  $('#count').textContent=`${rows.length.toLocaleString()} jugadores, página ${page+1} de ${pages}`;
+}
+const label=p=>`${p.teamname} (${p.leaguename}) #${p.teamid}`;
+function teams(){
+  const m=new Map(DATA.map(p=>[p.teamid,label(p)]));
+  $('#teams').innerHTML=[...m.values()].sort().map(v=>`<option value="${esc(v)}">`).join('');
+}
+function club(){
+  const id=$('#team').value.match(/#(\d+)$/)?.[1];
+  const s=DATA.filter(p=>p.teamid===id);
+  const o=$('#order').value;
+  s.sort((a,b)=>(o==='pos'?POS.indexOf(a.preferredposition1)-POS.indexOf(b.preferredposition1):0)||b.overallrating-a.overallrating);
+  const y=s.filter(p=>p.age<=21).sort((a,b)=>b.potential-a.potential);
+  kpi('#clubk',[['Plantilla',s.length,'#e6edf3'],['Media de la plantilla',avg(s,'overallrating'),'#38bdf8'],['Edad promedio',avg(s,'age'),'#e6edf3'],['Promesas (+10)',s.filter(p=>p.growth_margin>=10).length,'#00e676']]);
+  table('#squad',s,['known_as','preferredposition1','age','overallrating','potential','contractvaliduntil']);
+  table('#youth',y,['known_as','age','overallrating','potential']);
+}
+function open_(p){
+  const gk=p.preferredposition1==='GK', money=v=>v?v.toLocaleString():'Sin dato';
+  $('#info').innerHTML=`<div class="flex gap-3 items-center mb-3"><div class="text-5xl font-extrabold text-[#00e676]">${p.overallrating}</div><div><h2 class="text-xl font-extrabold">${esc(p.known_as)}</h2><div class="text-slate-400">${esc(p.preferredposition1)}, dorsal ${esc(p.jerseynumber)}</div></div></div><dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">`+
+  [['Club',p.teamname],['Liga',p.leaguename],['Nacionalidad',p.nationality],['Edad',p.age],['Potencial',p.potential],['Pie bueno',p.preferredfoot],['Pierna mala',p.weakfootabilitytypecode+' ★'],['Filigranas',p.skillmoves+' ★'],['Altura y peso',p.height+' cm, '+p.weight+' kg'],['Valor',money(p.value)],['Salario',money(p.wage)],['Cláusula',money(p.releaseclause)],['Contrato hasta',p.contractvaliduntil],['Cedido por',p.loanedfromteamname||'No cedido']]
+  .map(([a,b])=>`<div><dt class="text-slate-500">${a}</dt><dd class="font-semibold">${esc(b)}</dd></div>`).join('')+'</dl>';
+  $('#modal').showModal();
+  chart('radar',{type:'radar',data:{labels:gk?['Estirada','Manejo','Saque','Reflejos','Velocidad','Colocación']:['Ritmo','Tiro','Pase','Regate','Defensa','Físico'],datasets:[{label:p.known_as,data:['pacdiv','shohan','paskic','driref','defspe','phypos'].map(k=>p[k]),borderColor:'#00e676',backgroundColor:'#00e67633'}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{min:0,max:99,ticks:{display:false},grid:{color:'#2b3647'},angleLines:{color:'#2b3647'},pointLabels:{color:'#e6edf3'}}}}});
+}
+function parse(src){
+  Papa.parse(src,{header:true,skipEmptyLines:true,transformHeader:h=>h.replace(/^\uFEFF/,''),complete:({data,meta})=>{
+    if(!['playerid','overallrating','tipo_registro'].every(k=>meta.fields.includes(k))){$('#msg').textContent='Ese archivo no es modo_carrera_jugadores.csv. Elige el CSV maestro.';show('load');return}
+    data.forEach(p=>NUM.forEach(k=>p[k]=Number(p[k])||0));
+    ALL=data;byId=new Map(data.map(p=>[p.playerid,p]));
+    $('#msg').textContent=`${data.length.toLocaleString()} jugadores cargados. Puedes elegir otro archivo.`;
+    show('dash');refresh();
+  },error:()=>$('#msg').textContent='No se pudo leer el archivo. Vuelve a elegirlo.'});
+}
+async function auto(){
+  for(const u of ['modo_carrera_jugadores.csv','data/modo_carrera_jugadores.csv']){
+    try{const r=await fetch(u);if(r.ok){const t=await r.text();if(!ALL.length)parse(t);return}}catch(e){}
+  }
+  if(!ALL.length)$('#msg').textContent='No se encontró el CSV en el servidor. Elígelo desde tu disco.';
+}
+
+Chart.defaults.color='#8b98a9';Chart.defaults.borderColor='#232d3b';
+$$('.nav').forEach(b=>b.onclick=()=>show(ALL.length?b.dataset.v:'load'));
+$('#gender').onchange=$('#special').onchange=()=>ALL.length&&refresh();
+$('#file').onchange=e=>e.target.files[0]&&parse(e.target.files[0]);
+window.ondragover=e=>e.preventDefault();
+window.ondrop=e=>{e.preventDefault();e.dataTransfer.files[0]&&parse(e.dataTransfer.files[0])};
+$('#prev').onclick=()=>{page--;render()};
+$('#next').onclick=()=>{page++;render()};
+$('#team').oninput=$('#order').onchange=club;
+document.addEventListener('click',e=>{
+  const th=e.target.closest('#table th'), tr=e.target.closest('tr[data-id]');
+  if(th){const k=th.dataset.k;sort={k,d:sort.k===k?-sort.d:-1};page=0;render()}
+  if(tr)open_(byId.get(tr.dataset.id));
+});
+lucide.createIcons();show('load');auto();
+</script>
+</body>
+</html>
